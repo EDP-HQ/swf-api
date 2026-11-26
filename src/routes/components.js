@@ -536,6 +536,41 @@ function machinesSetVisibleHandler(dbConfig, logTag) {
   };
 }
 
+function machinesDeleteHandler(dbConfig, logTag) {
+  return async (req, res) => {
+    try {
+      const { params = {} } = req.body || {};
+      const company = params.Company ?? params.company ?? 'KSB';
+      const factory = params.Factory ?? params.factory ?? 'F002';
+      const processCd = params.ProcessCd ?? params.processCd ?? params.process_cd ?? null;
+      const lineCd = params.LineCd ?? params.lineCd ?? params.line_cd ?? null;
+      const machineNm = params.MachineNm ?? params.MachineName ?? params.machineNm ?? null;
+
+      if (!processCd || !machineNm) {
+        return res.status(400).json({ error: 'ProcessCd and MachineName are required' });
+      }
+
+      const parameters = [
+        { name: 'Company', value: String(company), type: sql.VarChar(10) },
+        { name: 'Factory', value: String(factory), type: sql.VarChar(20) },
+        { name: 'ProcessCd', value: String(processCd).toUpperCase(), type: sql.VarChar(20) },
+        { name: 'LineCd', value: lineCd ? String(lineCd).toUpperCase() : null, type: sql.VarChar(20) },
+        { name: 'MachineNm', value: String(machineNm), type: sql.NVarChar(100) }
+      ];
+
+      await database.executeStoredProcedure(res, dbConfig, 'sp_CmMachine_Delete', parameters);
+    } catch (error) {
+      console.error(`components/machines/delete${logTag ? ` (${logTag})` : ''}:`, error);
+      if (!res.headersSent) {
+        res.status(500).json({
+          error: 'Stored procedure failed: sp_CmMachine_Delete',
+          detail: error?.message || String(error)
+        });
+      }
+    }
+  };
+}
+
 function machinesRenameHandler(dbConfig, logTag) {
   return async (req, res) => {
     try {
@@ -894,6 +929,7 @@ router.get('/machines', machinesSelectHandler(localdbConfig));
 router.post('/machines', machinesInsertHandler(localdbConfig));
 router.post('/machines/visible', machinesSetVisibleHandler(localdbConfig));
 router.post('/machines/rename', machinesRenameHandler(localdbConfig));
+router.post('/machines/delete', machinesDeleteHandler(localdbConfig));
 router.get('/gearbox', gearboxSelectHandler(localdbConfig));
 router.get('/gearbox/history', gearboxHistoryHandler(localdbConfig));
 router.post('/gearbox/swap', gearboxSwapHandler(localdbConfig));
@@ -915,6 +951,7 @@ router.get('/sfcwr/machines', machinesSelectHandler(sfcwrdbConfig, 'sfcwr'));
 router.post('/sfcwr/machines', machinesInsertHandler(sfcwrdbConfig, 'sfcwr'));
 router.post('/sfcwr/machines/visible', machinesSetVisibleHandler(sfcwrdbConfig, 'sfcwr'));
 router.post('/sfcwr/machines/rename', machinesRenameHandler(sfcwrdbConfig, 'sfcwr'));
+router.post('/sfcwr/machines/delete', machinesDeleteHandler(sfcwrdbConfig, 'sfcwr'));
 router.get('/sfcwr/gearbox', gearboxSelectHandler(sfcwrdbConfig, 'sfcwr'));
 router.get('/sfcwr/gearbox/history', gearboxHistoryHandler(sfcwrdbConfig, 'sfcwr'));
 router.post('/sfcwr/gearbox/swap', gearboxSwapHandler(sfcwrdbConfig, 'sfcwr'));

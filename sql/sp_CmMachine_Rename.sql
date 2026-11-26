@@ -103,9 +103,36 @@ BEGIN
           AND FACTORY = @Factory
           AND PROCESS_CD = @ProcessCd
           AND MACHINE_NM = @NewMachineNm
+          AND (
+                (@LineCd IS NULL AND LINE_CD IS NULL)
+                OR LINE_CD = @LineCd
+              )
     )
     BEGIN
-        RAISERROR(N'That machine name is already registered for this process.', 16, 1);
+        RAISERROR(N'That machine name is already registered for this process/line.', 16, 1);
+        RETURN;
+    END;
+
+    -- PK is (COMPANY, FACTORY, PROCESS_CD, MACHINE_NM) — no LINE_CD; BUNCHER vs TUBULAR cannot share a name.
+    IF @NameChanged = 1
+       AND EXISTS (
+        SELECT 1
+        FROM dbo.TB_CM_MACHINE
+        WHERE COMPANY = @Company
+          AND FACTORY = @Factory
+          AND PROCESS_CD = @ProcessCd
+          AND MACHINE_NM = @NewMachineNm
+          AND NOT (
+                (@LineCd IS NULL AND LINE_CD IS NULL)
+                OR LINE_CD = @LineCd
+              )
+    )
+    BEGIN
+        RAISERROR(
+            N'That machine name is already on another STRANDING line (BUNCHER/TUBULAR). Hidden rows count too — rename or remove the other registry entry first.',
+            16,
+            1
+        );
         RETURN;
     END;
 
