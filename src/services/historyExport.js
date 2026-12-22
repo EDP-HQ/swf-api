@@ -2,7 +2,7 @@
 
 const PROCESSES = ['INLINE', 'DRAWING', 'STRANDING', 'CLOSING', 'REWINDER'];
 const LINES = ['BUNCHER', 'TUBULAR'];
-const RECORD_TYPES = ['ALL', 'REPLACEMENT', 'LIMIT'];
+const RECORD_TYPES = ['REPLACEMENT', 'LIMIT'];
 
 const upper = (v) => String(v ?? '').trim().toUpperCase();
 const pad = (n) => String(n).padStart(2, '0');
@@ -19,7 +19,7 @@ function parseCriteria(input = {}) {
   const dateTo = String(input.DateTo ?? input.to ?? '').trim();
   const process = upper(input.ProcessCd ?? input.process_cd);
   const line = upper(input.LineCd ?? input.line_cd);
-  const recordType = upper(input.RecordType ?? input.type) || 'ALL';
+  const recordType = upper(input.RecordType ?? input.type);
 
   if (!isYmd(dateFrom) || !isYmd(dateTo)) return { error: 'Date from and date to are required (YYYY-MM-DD)' };
   if (dateFrom > dateTo) return { error: 'Date from must not be after date to' };
@@ -29,6 +29,7 @@ function parseCriteria(input = {}) {
   if (processCd && !PROCESSES.includes(processCd)) return { error: `Unknown process: ${processCd}` };
   if (lineCd && !LINES.includes(lineCd)) return { error: `Unknown line: ${lineCd}` };
   if (lineCd && processCd !== 'STRANDING') return { error: 'Line applies to STRANDING only' };
+  if (!recordType) return { error: 'History type is required: REPLACEMENT or LIMIT' };
   if (!RECORD_TYPES.includes(recordType)) return { error: `Unknown record type: ${recordType}` };
 
   return { criteria: { dateFrom, dateTo, processCd, lineCd, recordType } };

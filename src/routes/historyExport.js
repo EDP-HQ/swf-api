@@ -1,5 +1,6 @@
 /**
- * Replacement + limit-change history across machines, for CSV export.
+ * Replacement or limit-change history across machines, for CSV export.
+ * One search returns one history type.
  * Mounted at /components/history-export (localdb) and /components/sfcwr/history-export (sfcwrdb).
  *
  *   GET  /          run a search without logging it (re-download of a saved search)
@@ -28,8 +29,8 @@ function criteriaParams(c) {
 }
 
 async function runSearch(dbConfig, criteria) {
-  const wantReplacements = criteria.recordType !== 'LIMIT';
-  const wantLimits = criteria.recordType !== 'REPLACEMENT';
+  const wantReplacements = criteria.recordType === 'REPLACEMENT';
+  const wantLimits = criteria.recordType === 'LIMIT';
   const run = (name, params) => database.executeStoredProcedure(null, dbConfig, name, params);
 
   const [components, rollers, bins, limits] = await Promise.all([

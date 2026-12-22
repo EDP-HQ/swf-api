@@ -2,25 +2,28 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { parseCriteria, wallClock, rollerReplacements } = require('../src/services/historyExport');
 
-const range = { DateFrom: '2026-12-01', DateTo: '2026-12-31' };
+const range = { DateFrom: '2026-12-01', DateTo: '2026-12-31', RecordType: 'REPLACEMENT' };
 
-test('parseCriteria treats ALL as no filter', () => {
+test('parseCriteria treats ALL process as no filter and requires a history type', () => {
   assert.deepEqual(parseCriteria({ ...range, ProcessCd: 'all' }).criteria, {
     dateFrom: '2026-12-01',
     dateTo: '2026-12-31',
     processCd: null,
     lineCd: null,
-    recordType: 'ALL'
+    recordType: 'REPLACEMENT'
   });
+  assert.equal(parseCriteria({ ...range, RecordType: 'LIMIT' }).criteria.recordType, 'LIMIT');
 });
 
 test('parseCriteria rejects bad input', () => {
   for (const bad of [
     {},
+    { DateFrom: '2026-12-01', DateTo: '2026-12-31' },
     { ...range, DateFrom: '2026-02-30' },
-    { DateFrom: '2026-12-31', DateTo: '2026-12-01' },
+    { DateFrom: '2026-12-31', DateTo: '2026-12-01', RecordType: 'LIMIT' },
     { ...range, ProcessCd: 'NOPE' },
     { ...range, ProcessCd: 'DRAWING', LineCd: 'BUNCHER' },
+    { ...range, RecordType: 'ALL' },
     { ...range, RecordType: 'NOPE' }
   ]) {
     assert.ok(parseCriteria(bad).error, JSON.stringify(bad));
