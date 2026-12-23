@@ -9,6 +9,7 @@ const localdbConfig = require('../config/localdb');
 const sfcwrdbConfig = require('../config/sfcwrdb');
 const database = require('../db/database');
 const sql = database.sql;
+const historyExport = require('../services/historyExport');
 
 const router = express.Router();
 
@@ -919,6 +920,60 @@ function onoffHandler(dbConfig, logTag) {
     }
   };
 }
+
+function historyExportError(res, error, logTag, action) {
+  const status = error?.status === 400 ? 400 : 500;
+  console.error(`components/history-export${action ? `/${action}` : ''}${logTag ? ` (${logTag})` : ''}:`, error);
+  if (!res.headersSent) {
+    res.status(status).json({
+      error: status === 400 ? error.message : 'Internal Server Error',
+      detail: status === 400 ? undefined : error?.message || String(error)
+    });
+  }
+}
+
+function historyExportGetHandler(dbConfig, logTag) {
+  return async (req, res) => {
+    try {
+      const criteria = historyExport.parseCriteria(req.query || {});
+      const result = await historyExport.runSearch(dbConfig, criteria);
+      res.json(result);
+    } catch (error) {
+      historyExportError(res, error, logTag, '');
+    }
+  };
+}
+
+function historyExportSearchesGetHandler(dbConfig, logTag) {
+  return async (req, res) => {
+    try {
+      res.json(await historyExport.listSavedSearches(dbConfig));
+    } catch (error) {
+      historyExportError(res, error, logTag, 'searches');
+    }
+  };
+}
+
+function historyExportSearchesPostHandler(dbConfig, logTag) {
+  return async (req, res) => {
+    try {
+      const body = req.body || {};
+      const criteria = historyExport.parseCriteria(body.params || body);
+      const result = await historyExport.runSearch(dbConfig, criteria);
+      await historyExport.saveSearch(dbConfig, result);
+      res.json(result);
+    } catch (error) {
+      historyExportError(res, error, logTag, 'searches');
+    }
+  };
+}
+
+router.get('/history-export/searches', historyExportSearchesGetHandler(localdbConfig));
+router.get('/history-export', historyExportGetHandler(localdbConfig));
+router.post('/history-export/searches', historyExportSearchesPostHandler(localdbConfig));
+router.get('/sfcwr/history-export/searches', historyExportSearchesGetHandler(sfcwrdbConfig, 'sfcwr'));
+router.get('/sfcwr/history-export', historyExportGetHandler(sfcwrdbConfig, 'sfcwr'));
+router.post('/sfcwr/history-export/searches', historyExportSearchesPostHandler(sfcwrdbConfig, 'sfcwr'));
 
 router.get('/select', selectHandler(localdbConfig));
 router.get('/history', historyHandler(localdbConfig));
