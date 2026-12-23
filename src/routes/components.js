@@ -8,6 +8,7 @@ const express = require('express');
 const localdbConfig = require('../config/localdb');
 const sfcwrdbConfig = require('../config/sfcwrdb');
 const database = require('../db/database');
+const { createHistoryExportRouter } = require('./historyExport');
 const sql = database.sql;
 
 const router = express.Router();
@@ -923,6 +924,7 @@ function onoffHandler(dbConfig, logTag) {
 router.get('/select', selectHandler(localdbConfig));
 router.get('/history', historyHandler(localdbConfig));
 router.get('/limithistory', limitHistoryHandler(localdbConfig));
+router.use('/history-export', createHistoryExportRouter(localdbConfig));
 router.get('/onoff', onoffHandler(localdbConfig));
 router.get('/runtime-worker', runtimeWorkerStatusHandler());
 router.get('/machines', machinesSelectHandler(localdbConfig));
@@ -945,6 +947,7 @@ router.post('/insert', insertHandler(localdbConfig));
 router.get('/sfcwr/select', selectHandler(sfcwrdbConfig, 'sfcwr'));
 router.get('/sfcwr/history', historyHandler(sfcwrdbConfig, 'sfcwr'));
 router.get('/sfcwr/limithistory', limitHistoryHandler(sfcwrdbConfig, 'sfcwr'));
+router.use('/sfcwr/history-export', createHistoryExportRouter(sfcwrdbConfig, 'sfcwr'));
 router.get('/sfcwr/onoff', onoffHandler(sfcwrdbConfig, 'sfcwr'));
 router.get('/sfcwr/runtime-worker', runtimeWorkerStatusHandler());
 router.get('/sfcwr/machines', machinesSelectHandler(sfcwrdbConfig, 'sfcwr'));
